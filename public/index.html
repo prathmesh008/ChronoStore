@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChronoStore — AI Query Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-primary: #0a0e1a;
+      --bg-secondary: #111827;
+      --bg-card: #1a1f35;
+      --bg-card-hover: #222845;
+      --border: #2a3055;
+      --border-focus: #6366f1;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #6366f1;
+      --accent-glow: rgba(99, 102, 241, 0.25);
+      --accent-green: #22c55e;
+      --accent-amber: #f59e0b;
+      --accent-red: #ef4444;
+      --accent-cyan: #06b6d4;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --font-sans: 'Inter', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Background grid */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-image:
+        radial-gradient(circle at 25% 25%, rgba(99, 102, 241, 0.04) 0%, transparent 50%),
+        radial-gradient(circle at 75% 75%, rgba(6, 182, 212, 0.03) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    #root { position: relative; z-index: 1; }
+
+    .app-container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 48px 24px;
+    }
+
+    /* Header */
+    .header {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+    .header-logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .header-logo svg {
+      width: 36px;
+      height: 36px;
+    }
+    .header h1 {
+      font-size: 28px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #f1f5f9, #6366f1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .header p {
+      color: var(--text-secondary);
+      font-size: 15px;
+      margin-top: 6px;
+    }
+    .header .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 14px;
+      padding: 5px 14px;
+      background: rgba(99, 102, 241, 0.1);
+      border: 1px solid rgba(99, 102, 241, 0.2);
+      border-radius: 100px;
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+    }
+    .tag .dot {
+      width: 6px; height: 6px;
+      background: var(--accent-green);
+      border-radius: 50%;
+      animation: pulse-dot 2s ease-in-out infinite;
+    }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* Query Input */
+    .query-section {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 24px;
+      transition: border-color 0.2s;
+    }
+    .query-section:focus-within {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+    .query-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 14px;
+    }
+    .query-input-wrap {
+      display: flex;
+      gap: 12px;
+    }
+    .query-input-wrap input {
+      flex: 1;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 18px;
+      font-size: 15px;
+      font-family: var(--font-sans);
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .query-input-wrap input::placeholder {
+      color: var(--text-muted);
+    }
+    .query-input-wrap input:focus {
+      border-color: var(--border-focus);
+    }
+    .query-input-wrap button {
+      padding: 14px 28px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: var(--font-sans);
+      border: none;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+    .query-input-wrap button:hover:not(:disabled) {
+      background: #4f46e5;
+      transform: translateY(-1px);
+    }
+    .query-input-wrap button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Example queries */
+    .examples {
+      margin-top: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .example-chip {
+      padding: 6px 14px;
+      background: rgba(99, 102, 241, 0.06);
+      border: 1px solid rgba(99, 102, 241, 0.12);
+      border-radius: 100px;
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .example-chip:hover {
+      background: rgba(99, 102, 241, 0.15);
+      color: var(--text-primary);
+      border-color: rgba(99, 102, 241, 0.3);
+    }
+
+    /* Loading */
+    .loading-bar {
+      height: 3px;
+      background: var(--bg-secondary);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+    .loading-bar .fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-cyan));
+      animation: load-sweep 1.2s ease-in-out infinite;
+      border-radius: 3px;
+    }
+    @keyframes load-sweep {
+      0%   { width: 0%; margin-left: 0; }
+      50%  { width: 60%; margin-left: 20%; }
+      100% { width: 0%; margin-left: 100%; }
+    }
+
+    /* Result card */
+    .result-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      animation: fade-up 0.35s ease-out;
+    }
+    @keyframes fade-up {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .result-header {
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .result-header h3 {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .perf-badges {
+      display: flex;
+      gap: 8px;
+    }
+    .perf-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 100px;
+      font-size: 11px;
+      font-weight: 600;
+      font-family: var(--font-mono);
+    }
+    .perf-badge.openai {
+      background: rgba(99, 102, 241, 0.12);
+      color: #818cf8;
+    }
+    .perf-badge.store {
+      background: rgba(34, 197, 94, 0.12);
+      color: #4ade80;
+    }
+    .perf-badge.total {
+      background: rgba(245, 158, 11, 0.12);
+      color: #fbbf24;
+    }
+
+    /* Sections inside result */
+    .result-section {
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .result-section:last-child {
+      border-bottom: none;
+    }
+    .result-section-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+    .interpreted-query {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      background: var(--bg-secondary);
+      padding: 14px 18px;
+      border-radius: var(--radius-sm);
+      color: var(--accent-cyan);
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.6;
+      border: 1px solid var(--border);
+    }
+
+    .result-data {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      background: var(--bg-secondary);
+      padding: 14px 18px;
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      max-height: 400px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.6;
+      border: 1px solid var(--border);
+    }
+    .result-data::-webkit-scrollbar {
+      width: 6px;
+    }
+    .result-data::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .result-data::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 3px;
+    }
+
+    /* Aggregation hero */
+    .agg-hero {
+      text-align: center;
+      padding: 32px 24px;
+    }
+    .agg-value {
+      font-size: 48px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      background: linear-gradient(135deg, #6366f1, #06b6d4);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .agg-label {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-top: 6px;
+    }
+
+    /* Error */
+    .error-card {
+      background: rgba(239, 68, 68, 0.08);
+      border: 1px solid rgba(239, 68, 68, 0.25);
+      border-radius: var(--radius);
+      padding: 18px 24px;
+      color: #fca5a5;
+      font-size: 14px;
+      animation: fade-up 0.35s ease-out;
+    }
+    .error-card strong {
+      color: var(--accent-red);
+    }
+
+    /* History */
+    .history-section {
+      margin-top: 32px;
+    }
+    .history-section h3 {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 12px;
+    }
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .history-item:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-focus);
+    }
+    .history-query {
+      font-size: 13.5px;
+      color: var(--text-primary);
+    }
+    .history-meta {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      font-size: 11.5px;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 640px) {
+      .query-input-wrap { flex-direction: column; }
+      .perf-badges { flex-wrap: wrap; }
+      .result-header { flex-direction: column; gap: 10px; align-items: flex-start; }
+      .agg-value { font-size: 36px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useRef, useEffect } = React;
+
+    const EXAMPLE_QUERIES = [
+      "Show me average temperature last hour",
+      "What's the max value from sensor temp-1 today?",
+      "Get the latest 20 readings",
+      "How many data points in the last 30 minutes?",
+      "Show all temperature readings from yesterday",
+      "What's the minimum pressure this week?",
+    ];
+
+    function App() {
+      const [query, setQuery] = useState('');
+      const [loading, setLoading] = useState(false);
+      const [result, setResult] = useState(null);
+      const [error, setError] = useState(null);
+      const [history, setHistory] = useState([]);
+      const inputRef = useRef(null);
+
+      useEffect(() => {
+        inputRef.current?.focus();
+      }, []);
+
+      const submitQuery = async (q) => {
+        const text = q || query;
+        if (!text.trim()) return;
+
+        setLoading(true);
+        setError(null);
+        setResult(null);
+
+        try {
+          const res = await fetch('/api/query/natural', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ query: text }),
+          });
+
+          const data = await res.json();
+
+          if (!res.ok) {
+            throw new Error(data.error || 'Request failed');
+          }
+
+          setResult(data);
+          setHistory(prev => [
+            { query: text, totalMs: data.performance.totalLatencyMs, fn: data.functionCalled, ts: Date.now() },
+            ...prev.slice(0, 9)
+          ]);
+        } catch (e) {
+          setError(e.message);
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      const handleKeyDown = (e) => {
+        if (e.key === 'Enter') submitQuery();
+      };
+
+      const handleExampleClick = (text) => {
+        setQuery(text);
+        submitQuery(text);
+      };
+
+      const handleHistoryClick = (text) => {
+        setQuery(text);
+        submitQuery(text);
+      };
+
+      const isAggResult = result?.interpretedQuery?.type === 'aggregation_query';
+
+      const formatResult = (data) => {
+        if (Array.isArray(data)) {
+          if (data.length === 0) return 'No data points found in this range.';
+          return JSON.stringify(data.slice(0, 50), null, 2) +
+            (data.length > 50 ? `\n\n... and ${data.length - 50} more points` : '');
+        }
+        return JSON.stringify(data, null, 2);
+      };
+
+      return (
+        <div className="app-container">
+          {/* Header */}
+          <div className="header">
+            <div className="header-logo">
+              <svg viewBox="0 0 36 36" fill="none">
+                <rect width="36" height="36" rx="8" fill="url(#g1)" />
+                <path d="M10 18h4l3-8 3 16 3-10h3" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
+                <defs>
+                  <linearGradient id="g1" x1="0" y1="0" x2="36" y2="36">
+                    <stop stopColor="#6366f1"/>
+                    <stop offset="1" stopColor="#06b6d4"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+              <h1>ChronoStore</h1>
+            </div>
+            <p>AI-powered natural language queries for your time-series data</p>
+            <div className="tag">
+              <span className="dot"></span>
+              Powered by OpenAI Function Calling
+            </div>
+          </div>
+
+          {/* Query Input */}
+          <div className="query-section">
+            <div className="query-label">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+              </svg>
+              Ask anything about your data
+            </div>
+            <div className="query-input-wrap">
+              <input
+                ref={inputRef}
+                id="nl-query-input"
+                type="text"
+                placeholder="e.g. Show me average temperature last hour..."
+                value={query}
+                onChange={e => setQuery(e.target.value)}
+                onKeyDown={handleKeyDown}
+                disabled={loading}
+              />
+              <button id="nl-query-submit" onClick={() => submitQuery()} disabled={loading || !query.trim()}>
+                {loading ? 'Thinking…' : 'Query'}
+              </button>
+            </div>
+            <div className="examples">
+              {EXAMPLE_QUERIES.map((ex, i) => (
+                <span key={i} className="example-chip" onClick={() => handleExampleClick(ex)}>
+                  {ex}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {/* Loading */}
+          {loading && (
+            <div className="loading-bar">
+              <div className="fill"></div>
+            </div>
+          )}
+
+          {/* Error */}
+          {error && (
+            <div className="error-card">
+              <strong>Error: </strong>{error}
+            </div>
+          )}
+
+          {/* Result */}
+          {result && (
+            <div className="result-card">
+              <div className="result-header">
+                <h3>
+                  {result.functionCalled === 'range_query' && '📊 Range Query'}
+                  {result.functionCalled === 'aggregation_query' && '📈 Aggregation'}
+                  {result.functionCalled === 'latest_query' && '🕐 Latest Points'}
+                </h3>
+                <div className="perf-badges">
+                  <span className="perf-badge openai">OpenAI {result.performance.openaiLatencyMs}ms</span>
+                  <span className="perf-badge store">Store {result.performance.storeLatencyMs}ms</span>
+                  <span className="perf-badge total">Total {result.performance.totalLatencyMs}ms</span>
+                </div>
+              </div>
+
+              {/* Interpreted Query */}
+              <div className="result-section">
+                <div className="result-section-label">Interpreted Query</div>
+                <div className="interpreted-query">
+                  {JSON.stringify(result.interpretedQuery, null, 2)}
+                </div>
+              </div>
+
+              {/* Aggregation Hero or Raw Data */}
+              {isAggResult ? (
+                <div className="result-section">
+                  <div className="agg-hero">
+                    <div className="agg-value">
+                      {result.result.value !== null
+                        ? typeof result.result.value === 'number'
+                          ? result.result.value.toLocaleString(undefined, { maximumFractionDigits: 4 })
+                          : result.result.value
+                        : 'No data'}
+                    </div>
+                    <div className="agg-label">
+                      {result.result.aggregation?.toUpperCase()} over {result.result.pointsInRange?.toLocaleString() || 0} points
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="result-section">
+                  <div className="result-section-label">
+                    Results {Array.isArray(result.result) ? `(${result.result.length} points)` : ''}
+                  </div>
+                  <div className="result-data">
+                    {formatResult(result.result)}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* History */}
+          {history.length > 0 && (
+            <div className="history-section">
+              <h3>Recent Queries</h3>
+              {history.map((h, i) => (
+                <div key={i} className="history-item" onClick={() => handleHistoryClick(h.query)}>
+                  <span className="history-query">{h.query}</span>
+                  <div className="history-meta">
+                    <span>{h.fn}</span>
+                    <span>{h.totalMs}ms</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
