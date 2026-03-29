@@ -1,0 +1,24 @@
+version: '3.8'
+
+services:
+  chronostore:
+    build: .
+    container_name: chronostore
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - WAL_FLUSH_THRESHOLD=10000
+      - DOWNSAMPLE_INTERVAL_MS=300000
+    volumes:
+      - chronostore_data:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/api/query?start=0&end=1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  chronostore_data:
