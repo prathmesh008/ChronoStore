@@ -19,7 +19,7 @@ ChronoStore is a lightweight, high-performance time-series storage engine built 
 
 ChronoStore includes a natural language query interface powered by **OpenAI function calling**. Instead of manually constructing time ranges and tag filters, you can ask questions in plain English.
 
-### How It Works
+### How It Works:
 
 ```
 ┌──────────────────┐     ┌────────────────────┐     ┌────────────────────┐
